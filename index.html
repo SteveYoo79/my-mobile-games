@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>내 모바일 오락실 - 게임 모음</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 0%, #1e293b 0%, #090d16 70%);
+      color: #f8fafc;
+      font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 480px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 28px;
+      font-weight: 900;
+      color: #fde047;
+      text-align: center;
+    }
+    .sub {
+      text-align: center;
+      color: #94a3b8;
+      font-size: 14px;
+      margin: 0 0 22px;
+    }
+    .grid {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 18px;
+      border-radius: 18px;
+      text-decoration: none;
+      color: #fff;
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+      transition: transform 0.12s ease;
+    }
+    .card:active { transform: scale(0.98); }
+    .card.gold {
+      background: linear-gradient(135deg, #691810 0%, #3d0b07 100%);
+      border-color: #fbbf24;
+    }
+    .card.galaga {
+      background: linear-gradient(135deg, #0f172a 0%, #082f49 100%);
+      border-color: #38bdf8;
+    }
+    .icon { font-size: 42px; line-height: 1; }
+    .info h2 { margin: 0 0 4px; font-size: 20px; font-weight: 900; }
+    .info p { margin: 0; font-size: 13px; color: #cbd5e1; line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>🎮 내 모바일 오락실</h1>
+    <p class="sub">원하는 게임을 터치해서 바로 실행하세요</p>
+    <div class="grid">
+      <a class="card gold" href="./golden-fortune/index.html">
+        <div class="icon">💰</div>
+        <div class="info">
+          <h2>황금복 굴리기</h2>
+          <p>황금 구슬을 굴려 재물과 복을 모아 거대하게 키우기</p>
+        </div>
+      </a>
+      <a class="card galaga" href="./galaga/index.html">
+        <div class="icon">🚀</div>
+        <div class="info">
+          <h2>오락실 갤러그</h2>
+          <p>버튼 조작 + 진동 손맛! 80년대 오락실 우주 슈팅</p>
+        </div>
+      </a>
+    </div>
+  </div>
+</body>
+</html>

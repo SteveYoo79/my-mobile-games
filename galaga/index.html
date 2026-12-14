@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>오락실 갤러그 - 레트로 슈팅 게임</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #02030a;
+      font-family: "Malgun Gothic", "Consolas", monospace;
+      touch-action: none;
+    }
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      background: #040714;
+      box-shadow: 0 0 36px rgba(0, 180, 255, 0.2);
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: env(safe-area-inset-top, 10px) 12px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 10;
+      color: #fff;
+      font-weight: 800;
+      text-shadow: 0 2px 4px #000;
+    }
+    .hud-col {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .hud-label {
+      font-size: 11px;
+      color: #ff4d4d;
+      letter-spacing: 1px;
+    }
+    .hud-val {
+      font-size: 18px;
+      color: #ffe66d;
+    }
+    .hud-actions {
+      display: flex;
+      gap: 6px;
+      pointer-events: auto;
+    }
+    .mini-btn {
+      background: rgba(20, 30, 60, 0.85);
+      border: 2px solid #38bdf8;
+      border-radius: 12px;
+      height: 38px;
+      padding: 0 10px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #e0f2fe;
+      cursor: pointer;
+    }
+    .mini-btn.active {
+      background: #0284c7;
+      border-color: #fde047;
+      color: #fff;
+    }
+    /* Bottom Arcade Control Deck */
+    .controls {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: calc(96px + env(safe-area-inset-bottom, 0px));
+      padding: 8px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+      background: linear-gradient(180deg, rgba(6, 12, 32, 0.72), rgba(4, 8, 22, 0.96));
+      border-top: 2px solid rgba(56, 189, 248, 0.35);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 15;
+      touch-action: none;
+    }
+    .move-group {
+      display: flex;
+      gap: 12px;
+    }
+    .ctrl-btn {
+      width: 78px;
+      height: 70px;
+      border-radius: 18px;
+      border: 2px solid #38bdf8;
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      color: #e0f2fe;
+      font-size: 28px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 0 #0369a1;
+      touch-action: none;
+    }
+    .ctrl-btn.pressed {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #0369a1;
+      background: #0284c7;
+    }
+    .fire-btn {
+      width: 112px;
+      height: 70px;
+      border-radius: 22px;
+      border: 2px solid #fecaca;
+      background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+      color: #fff;
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 0 #7f1d1d;
+      touch-action: none;
+    }
+    .fire-btn.pressed {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #7f1d1d;
+      background: #dc2626;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(3, 6, 18, 0.86);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 25;
+    }
+    .overlay.hidden {
+      display: none;
+    }
+    .card {
+      width: 100%;
+      max-width: 370px;
+      background: linear-gradient(180deg, #0b1433 0%, #05091a 100%);
+      border: 3px solid #38bdf8;
+      border-radius: 20px;
+      padding: 22px 18px;
+      text-align: center;
+      color: #f8fafc;
+      box-shadow: 0 0 32px rgba(56, 189, 248, 0.3);
+    }
+    .title {
+      font-size: 30px;
+      font-weight: 900;
+      color: #38bdf8;
+      letter-spacing: 2px;
+      margin: 0 0 6px;
+      text-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
+    }
+    .sub {
+      font-size: 14px;
+      color: #cbd5e1;
+      line-height: 1.5;
+      margin: 0 0 14px;
+    }
+    .guide {
+      text-align: left;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 14px;
+      line-height: 1.65;
+      margin-bottom: 16px;
+    }
+    .btn {
+      width: 100%;
+      padding: 14px 18px;
+      font-size: 19px;
+      font-weight: 900;
+      color: #041024;
+      background: linear-gradient(180deg, #7dd3fc 0%, #0ea5e9 100%);
+      border: 2px solid #e0f2fe;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #0369a1;
+    }
+    .btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #0369a1;
+    }
+    .hi {
+      margin-top: 12px;
+      font-size: 14px;
+      color: #ffe66d;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+
+  <div class="hud">
+    <div class="hud-col">
+      <span class="hud-label">1UP SCORE</span>
+      <span class="hud-val" id="hud-score">0</span>
+    </div>
+    <div class="hud-col" style="text-align:center">
+      <span class="hud-label">STAGE</span>
+      <span class="hud-val" id="hud-stage">1</span>
+    </div>
+    <div class="hud-col" style="text-align:right">
+      <span class="hud-label">LIFE</span>
+      <span class="hud-val" id="hud-life">🚀🚀🚀</span>
+    </div>
+    <div class="hud-actions">
+      <button class="mini-btn" id="btn-auto" title="자동 연사 켜기/끄기">AUTO</button>
+      <button class="mini-btn" id="btn-sound" title="소리 켜기/끄기">🔊</button>
+    </div>
+  </div>
+
+  <!-- Arcade Buttons -->
+  <div class="controls">
+    <div class="move-group">
+      <button class="ctrl-btn" id="btn-left">◀</button>
+      <button class="ctrl-btn" id="btn-right">▶</button>
+    </div>
+    <button class="fire-btn" id="btn-fire">🔥 FIRE</button>
+  </div>
+
+  <!-- Start Screen -->
+  <div class="overlay" id="screen-start">
+    <div class="card">
+      <div style="font-size:42px; margin-bottom:4px;">👾🚀💥</div>
+      <h1 class="title">GALAGA 1981</h1>
+      <p class="sub">80년대 오락실 감성 그대로!<br>하단 버튼으로 조종하고 격추하세요.</p>
+      <div class="guide">
+        <div>◀ ▶ <b>이동</b>: 하단 좌/우 버튼 (PC: ← →)</div>
+        <div>🔥 <b>발사</b>: 빨간 FIRE 버튼 (PC: 스페이스바)</div>
+        <div>🔁 <b>AUTO</b>: 상단 AUTO 누르면 자동 연사</div>
+        <div>⚡ <b>2X</b>: 빨간 캡슐 먹으면 더블 파이터 합체!</div>
+      </div>
+      <button class="btn" id="btn-start">동전 넣고 시작! (START)</button>
+      <div class="hi" id="start-hi">HIGH SCORE: 0</div>
+    </div>
+  </div>
+
+  <!-- Game Over Screen -->
+  <div class="overlay hidden" id="screen-over">
+    <div class="card">
+      <h2 class="title" style="color:#f87171;">GAME OVER</h2>
+      <div style="font-size:32px; font-weight:900; color:#ffe66d; margin:8px 0;" id="over-score">0점</div>
+      <p class="sub" id="over-stage">STAGE 1 도달</p>
+      <div class="hi" id="over-hi" style="margin-bottom:16px;">HIGH SCORE: 0</div>
+      <button class="btn" id="btn-retry">한 판 더! (RETRY)</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+
+  const hudScore = document.getElementById("hud-score");
+  const hudStage = document.getElementById("hud-stage");
+  const hudLife = document.getElementById("hud-life");
+  const btnSound = document.getElementById("btn-sound");
+  const btnAuto = document.getElementById("btn-auto");
+  const btnLeft = document.getElementById("btn-left");
+  const btnRight = document.getElementById("btn-right");
+  const btnFire = document.getElementById("btn-fire");
+  const screenStart = document.getElementById("screen-start");
+  const screenOver = document.getElementById("screen-over");
+  const startHi = document.getElementById("start-hi");
+  const overScore = document.getElementById("over-score");
+  const overStage = document.getElementById("over-stage");
+  const overHi = document.getElementById("over-hi");
+
+  const DECK_H = 96;
+  let W = 400, H = 700, DPR = 1;
+  function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    W = rect.width;
+    H = rect.height;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  // Retro 8-bit Web Audio
+  let soundOn = true;
+  let autoFire = false;
+  let audioCtx = null;
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  }
+  function tone(freq, dur, type = "square", vol = 0.08, endFreq = null) {
+    if (!soundOn || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
+    g.gain.setValueAtTime(vol, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(g);
+    g.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + dur);
+  }
+  const sfxShoot = () => tone(920, 0.07, "square", 0.05, 320);
+  const sfxBoom = () => tone(160, 0.18, "sawtooth", 0.11, 45);
+  const sfxPower = () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.09, "square", 0.08), i * 55));
+  const sfxStart = () => [392, 523, 659, 784, 659, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.11, "square", 0.09), i * 75));
+  const vibrate = (pat) => { if (navigator.vibrate) navigator.vibrate(pat); };
+
+  btnSound.addEventListener("click", () => {
+    soundOn = !soundOn;
+    btnSound.textContent = soundOn ? "🔊" : "🔇";
+  });
+  btnAuto.addEventListener("click", () => {
+    autoFire = !autoFire;
+    btnAuto.classList.toggle("active", autoFire);
+  });
+
+  const HI_KEY = "galaga_arcade_hi_score";
+  let hiScore = parseInt(localStorage.getItem(HI_KEY) || "0", 10);
+  startHi.textContent = `HIGH SCORE: ${hiScore.toLocaleString()}`;
+
+  const stars = Array.from({ length: 70 }, () => ({
+    x: Math.random() * 680,
+    y: Math.random() * 900,
+    s: 1 + Math.random() * 2,
+    sp: 35 + Math.random() * 90,
+    c: Math.random() < 0.3 ? "#38bdf8" : (Math.random() < 0.5 ? "#fde047" : "#ffffff"),
+  }));
+
+  let running = false;
+  let score = 0;
+  let stage = 1;
+  let lives = 3;
+  let fireTimer = 0;
+  let diveTimer = 2.0;
+  let stageBanner = 0;
+
+  const player = {
+    x: 200,
+    y: 520,
+    dual: false,
+    dualTimer: 0,
+    invuln: 0,
+  };
+
+  let bullets = [];
+  let enemyBullets = [];
+  let enemies = [];
+  let particles = [];
+  let powerups = [];
+
+  const input = { left: false, right: false, fire: false };
+
+  // Multi-touch safe button binding
+  function bindHoldButton(el, key) {
+    const activePointers = new Set();
+    const setDown = (e) => {
+      e.preventDefault();
+      ensureAudio();
+      activePointers.add(e.pointerId);
+      input[key] = true;
+      el.classList.add("pressed");
+      vibrate(10);
+      if (key === "fire" && fireTimer <= 0 && running) {
+        shootNow();
+      }
+    };
+    const setUp = (e) => {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size === 0) {
+        input[key] = false;
+        el.classList.remove("pressed");
+      }
+    };
+    el.addEventListener("pointerdown", setDown);
+    el.addEventListener("pointerup", setUp);
+    el.addEventListener("pointercancel", setUp);
+    el.addEventListener("pointerleave", setUp);
+  }
+  bindHoldButton(btnLeft, "left");
+  bindHoldButton(btnRight, "right");
+  bindHoldButton(btnFire, "fire");
+
+  // Keyboard support for PC
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft" || e.key === "a") input.left = true;
+    if (e.key === "ArrowRight" || e.key === "d") input.right = true;
+    if (e.key === " " || e.key === "Enter") {
+      ensureAudio();
+      input.fire = true;
+    }
+  });
+  window.addEventListener("keyup", (e) => {
+    if (e.key === "ArrowLeft" || e.key === "a") input.left = false;
+    if (e.key === "ArrowRight" || e.key === "d") input.right = false;
+    if (e.key === " " || e.key === "Enter") input.fire = false;
+  });
+
+  function shootNow() {
+    fireTimer = player.dual ? 0.16 : 0.21;
+    if (player.dual) {
+      bullets.push({ x: player.x - 14, y: player.y - 14, vy: -520 });
+      bullets.push({ x: player.x + 14, y: player.y - 14, vy: -520 });
+    } else {
+      bullets.push({ x: player.x, y: player.y - 16, vy: -520 });
+    }
+    sfxShoot();
+  }
+
+  function spawnWave(st) {
+    enemies = [];
+    const cols = 7;
+    const rows = Math.min(5, 3 + Math.floor((st - 1) / 2));
+    const gapX = Math.min(54, (W - 60) / cols);
+    const gapY = Math.min(38, Math.max(24, (H - DECK_H - 190) / rows));
+    const startX = (W - (cols - 1) * gapX) / 2;
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const type = r === 0 ? 2 : (r <= 1 ? 1 : 0);
+        enemies.push({
+          type,
+          hp: type === 2 ? 2 : 1,
+          homeX: startX + c * gapX,
+          homeY: 76 + r * gapY,
+          x: startX + c * gapX,
+          y: -40 - r * 35,
+          vx: 0,
+          vy: 0,
+          state: "enter",
+          phase: Math.random() * Math.PI * 2,
+          shootCd: 1 + Math.random() * 3,
+        });
+      }
+    }
+    stageBanner = 2.0;
+  }
+
+  function updateHud() {
+    hudScore.textContent = score.toLocaleString();
+    hudStage.textContent = String(stage);
+    hudLife.textContent = "🚀".repeat(Math.max(0, lives));
+  }
+
+  function startGame() {
+    ensureAudio();
+    running = true;
+    score = 0;
+    stage = 1;
+    lives = 3;
+    player.x = W / 2;
+    player.y = H - DECK_H - 28;
+    player.dual = false;
+    player.dualTimer = 0;
+    player.invuln = 1.5;
+    bullets = [];
+    enemyBullets = [];
+    particles = [];
+    powerups = [];
+    spawnWave(stage);
+    updateHud();
+    screenStart.classList.add("hidden");
+    screenOver.classList.add("hidden");
+    sfxStart();
+  }
+
+  function gameOver() {
+    running = false;
+    if (score > hiScore) {
+      hiScore = score;
+      localStorage.setItem(HI_KEY, String(hiScore));
+    }
+    overScore.textContent = `${score.toLocaleString()}점`;
+    overStage.textContent = `STAGE ${stage} 도달`;
+    overHi.textContent = `HIGH SCORE: ${hiScore.toLocaleString()}`;
+    screenOver.classList.remove("hidden");
+  }
+
+  function addBoom(x, y, color, count = 14) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 40 + Math.random() * 150;
+      particles.push({
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        life: 0.4 + Math.random() * 0.3,
+        c: color,
+        r: 2 + Math.random() * 2.5,
+      });
+    }
+  }
+
+  document.getElementById("btn-start").addEventListener("click", startGame);
+  document.getElementById("btn-retry").addEventListener("click", startGame);
+
+  let lastTs = performance.now();
+  function loop(ts) {
+    const dt = Math.min((ts - lastTs) / 1000, 0.05);
+    lastTs = ts;
+    update(dt, ts / 1000);
+    draw(ts / 1000);
+    requestAnimationFrame(loop);
+  }
+
+  function update(dt, t) {
+    for (const st of stars) {
+      st.y += st.sp * dt;
+      if (st.y > H) {
+        st.y = -4;
+        st.x = Math.random() * W;
+      }
+    }
+    if (!running) return;
+
+    if (stageBanner > 0) stageBanner -= dt;
+    if (player.invuln > 0) player.invuln -= dt;
+    if (player.dualTimer > 0) {
+      player.dualTimer -= dt;
+      if (player.dualTimer <= 0) player.dual = false;
+    }
+
+    // Button-driven player movement above control deck
+    player.y = H - DECK_H - 28;
+    const moveSpd = Math.max(260, W * 0.65);
+    if (input.left) player.x -= moveSpd * dt;
+    if (input.right) player.x += moveSpd * dt;
+    const margin = player.dual ? 30 : 18;
+    player.x = Math.max(margin, Math.min(W - margin, player.x));
+
+    // Fire (manual hold/tap or AUTO toggle)
+    fireTimer -= dt;
+    if ((input.fire || autoFire) && fireTimer <= 0) {
+      shootNow();
+    }
+
+    for (let i = bullets.length - 1; i >= 0; i--) {
+      bullets[i].y += bullets[i].vy * dt;
+      if (bullets[i].y < -10) bullets.splice(i, 1);
+    }
+    for (let i = enemyBullets.length - 1; i >= 0; i--) {
+      const b = enemyBullets[i];
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      if (b.y > H - DECK_H || b.x < -10 || b.x > W + 10) {
+        enemyBullets.splice(i, 1);
+        continue;
+      }
+      if (player.invuln <= 0 && Math.hypot(b.x - player.x, b.y - player.y) < (player.dual ? 22 : 14)) {
+        enemyBullets.splice(i, 1);
+        hitPlayer();
+      }
+    }
+
+    for (let i = powerups.length - 1; i >= 0; i--) {
+      const p = powerups[i];
+      p.y += 120 * dt;
+      if (p.y > H - DECK_H) { powerups.splice(i, 1); continue; }
+      if (Math.hypot(p.x - player.x, p.y - player.y) < 26) {
+        player.dual = true;
+        player.dualTimer = 12.0;
+        sfxPower();
+        vibrate([30, 20, 40]);
+        addBoom(p.x, p.y, "#38bdf8", 12);
+        powerups.splice(i, 1);
+      }
+    }
+
+    diveTimer -= dt;
+    if (diveTimer <= 0 && enemies.length > 0) {
+      diveTimer = Math.max(0.7, 2.2 - stage * 0.15);
+      const formEnemies = enemies.filter((e) => e.state === "form");
+      if (formEnemies.length > 0) {
+        const diver = formEnemies[Math.floor(Math.random() * formEnemies.length)];
+        diver.state = "dive";
+        diver.vx = (player.x - diver.x) * 0.55;
+        diver.vy = 175 + stage * 18;
+      }
+    }
+
+    const sway = Math.sin(t * 2.0) * 18;
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const e = enemies[i];
+      if (e.state === "enter") {
+        e.y += 220 * dt;
+        if (e.y >= e.homeY) {
+          e.y = e.homeY;
+          e.state = "form";
+        }
+      } else if (e.state === "form") {
+        e.x = e.homeX + sway;
+        e.y = e.homeY + Math.sin(t * 3 + e.phase) * 3;
+      } else if (e.state === "dive") {
+        e.x += (e.vx + Math.sin(t * 8 + e.phase) * 65) * dt;
+        e.y += e.vy * dt;
+        e.shootCd -= dt;
+        if (e.shootCd <= 0) {
+          e.shootCd = 1.2;
+          const dx = player.x - e.x, dy = player.y - e.y;
+          const d = Math.hypot(dx, dy) || 1;
+          const spd = 210 + stage * 15;
+          enemyBullets.push({ x: e.x, y: e.y + 10, vx: (dx / d) * spd, vy: (dy / d) * spd });
+        }
+        if (e.y > H - DECK_H + 15) {
+          e.y = -20;
+          e.x = e.homeX + sway;
+          e.state = "enter";
+        }
+      }
+
+      if (player.invuln <= 0 && Math.hypot(e.x - player.x, e.y - player.y) < 22) {
+        enemies.splice(i, 1);
+        addBoom(e.x, e.y, "#fbbf24", 14);
+        hitPlayer();
+        continue;
+      }
+
+      for (let j = bullets.length - 1; j >= 0; j--) {
+        if (Math.hypot(bullets[j].x - e.x, bullets[j].y - e.y) < 17) {
+          bullets.splice(j, 1);
+          e.hp--;
+          if (e.hp <= 0) {
+            const pts = e.type === 2 ? 400 : (e.type === 1 ? 150 : 100);
+            score += pts * (e.state === "dive" ? 2 : 1);
+            addBoom(e.x, e.y, e.type === 2 ? "#4ade80" : "#f87171", 16);
+            sfxBoom();
+            vibrate(18);
+            if (Math.random() < 0.11) {
+              powerups.push({ x: e.x, y: e.y });
+            }
+            enemies.splice(i, 1);
+            updateHud();
+          } else {
+            addBoom(e.x, e.y, "#38bdf8", 6);
+          }
+          break;
+        }
+      }
+    }
+
+    if (enemies.length === 0) {
+      stage++;
+      updateHud();
+      spawnWave(stage);
+      sfxPower();
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+  }
+
+  function hitPlayer() {
+    addBoom(player.x, player.y, "#ef4444", 24);
+    sfxBoom();
+    if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
+    if (player.dual) {
+      player.dual = false;
+      player.dualTimer = 0;
+      player.invuln = 1.6;
+      return;
+    }
+    lives--;
+    updateHud();
+    if (lives <= 0) {
+      gameOver();
+    } else {
+      player.invuln = 2.0;
+    }
+  }
+
+  function drawFighter(x, y) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = "#e2e8f0";
+    ctx.beginPath();
+    ctx.moveTo(0, -16);
+    ctx.lineTo(14, 12);
+    ctx.lineTo(5, 8);
+    ctx.lineTo(5, 14);
+    ctx.lineTo(-5, 14);
+    ctx.lineTo(-5, 8);
+    ctx.lineTo(-14, 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#ef4444";
+    ctx.fillRect(-10, 4, 4, 8);
+    ctx.fillRect(6, 4, 4, 8);
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillRect(-3, -6, 6, 8);
+    ctx.restore();
+  }
+
+  function drawEnemy(e, t) {
+    ctx.save();
+    ctx.translate(e.x, e.y);
+    const flap = Math.sin(t * 10 + e.phase) * 2;
+    if (e.type === 2) {
+      ctx.fillStyle = e.hp > 1 ? "#22c55e" : "#38bdf8";
+      ctx.fillRect(-13, -8, 26, 14);
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(-8, -12, 16, 6);
+      ctx.fillStyle = "#ef4444";
+      ctx.fillRect(-6, -4, 4, 4);
+      ctx.fillRect(2, -4, 4, 4);
+      ctx.fillRect(-14, 4 + flap, 6, 6);
+      ctx.fillRect(8, 4 + flap, 6, 6);
+    } else if (e.type === 1) {
+      ctx.fillStyle = "#ef4444";
+      ctx.fillRect(-12, -6 + flap, 10, 12);
+      ctx.fillRect(2, -6 + flap, 10, 12);
+      ctx.fillStyle = "#fde047";
+      ctx.fillRect(-4, -8, 8, 14);
+    } else {
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(-10, -5 + flap, 20, 10);
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(-5, -8, 10, 14);
+      ctx.fillStyle = "#ef4444";
+      ctx.fillRect(-4, -4, 3, 3);
+      ctx.fillRect(1, -4, 3, 3);
+    }
+    ctx.restore();
+  }
+
+  function draw(t) {
+    ctx.fillStyle = "#040714";
+    ctx.fillRect(0, 0, W, H);
+
+    for (const st of stars) {
+      ctx.fillStyle = st.c;
+      ctx.fillRect(st.x, st.y, st.s, st.s);
+    }
+
+    for (const p of powerups) {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.fillStyle = "#ef4444";
+      ctx.beginPath();
+      ctx.arc(0, 0, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#fde047";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = "#fff";
+      ctx.font = "900 12px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("2X", 0, 1);
+      ctx.restore();
+    }
+
+    ctx.fillStyle = "#7dd3fc";
+    for (const b of bullets) ctx.fillRect(b.x - 2, b.y - 8, 4, 14);
+
+    ctx.fillStyle = "#fb7185";
+    for (const b of enemyBullets) {
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    for (const e of enemies) drawEnemy(e, t);
+
+    if (running && (player.invuln <= 0 || Math.floor(t * 14) % 2 === 0)) {
+      if (player.dual) {
+        drawFighter(player.x - 14, player.y);
+        drawFighter(player.x + 14, player.y);
+      } else {
+        drawFighter(player.x, player.y);
+      }
+    }
+
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life * 1.5);
+      ctx.fillStyle = p.c;
+      ctx.fillRect(p.x, p.y, p.r, p.r);
+    }
+    ctx.globalAlpha = 1;
+
+    if (stageBanner > 0) {
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "900 28px Consolas, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`STAGE ${stage}`, W / 2, H * 0.42);
+    }
+  }
+
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
